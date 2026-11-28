@@ -6,3 +6,4 @@ graphify-out/
 Thumbs.db
 node_modules/
 target/
+.netlify/
