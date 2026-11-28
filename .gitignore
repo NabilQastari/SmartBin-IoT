@@ -1,0 +1,8 @@
+brain/
+graphify-out/
+.agents/
+.graphifyignore
+.DS_Store
+Thumbs.db
+node_modules/
+target/

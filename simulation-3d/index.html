@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Smart Waste Bin 3D: Simulasi & Pola Potong Karton Maket</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="css/style.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="app">
+    <header class="topbar">
+      <div class="brand">
+        <svg class="brand-mark" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M4 7h16v13H4z" />
+          <path d="M4 7l3-3h10l3 3" />
+          <path d="M12 11v5" />
+        </svg>
+        <div class="brand-text">
+          <h1>Smart Waste Bin 3D</h1>
+          <span class="brand-meta" id="brand-meta">Maket karton 20 × 20 × 30 cm</span>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <div class="mode-group" role="group" aria-label="Mode tampilan 3D">
+          <button type="button" class="mode-btn active" data-mode="maket" aria-pressed="true">Maket</button>
+          <button type="button" class="mode-btn" data-mode="xray" aria-pressed="false">X-Ray</button>
+          <button type="button" class="mode-btn" data-mode="blueprint" aria-pressed="false">Blueprint 3D</button>
+        </div>
+
+        <div class="utility-group">
+          <button type="button" class="util-btn" id="btn-open-2d">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z" />
+              <path d="M14 3v6h6" />
+              <path d="M8 13h8" />
+              <path d="M8 17h5" />
+            </svg>
+            <span>Pola potong 2D</span>
+          </button>
+
+          <button type="button" class="util-btn" id="btn-theme" aria-pressed="false" aria-label="Ganti tema tampilan">
+            <svg id="icon-theme-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="4" />
+              <path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32l1.41-1.41" />
+            </svg>
+            <svg id="icon-theme-moon" class="hidden" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+            </svg>
+            <span id="theme-label">Mode terang</span>
+          </button>
+
+          <button type="button" class="util-btn drawer-trigger" id="btn-drawer-toggle" aria-expanded="false" aria-controls="control-sidebar">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M4 6h16M4 12h16M4 18h16" />
+            </svg>
+            <span>Kontrol</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main id="viewport-container">
+      <canvas id="three-canvas" aria-label="Kanvas simulasi 3D Smart Waste Bin"></canvas>
+
+      <div class="viewport-state" id="viewport-loading" role="status" aria-live="polite">
+        <div class="state-box">
+          <p class="state-title">Memuat kanvas 3D</p>
+          <p class="state-desc">Menyiapkan model maket 20 × 20 × 30 cm dan modul Three.js.</p>
+        </div>
+      </div>
+
+      <div class="viewport-state hidden" id="viewport-error" role="alert">
+        <div class="state-box">
+          <p class="state-title">Kanvas 3D gagal dimuat</p>
+          <p class="state-desc" id="viewport-error-msg">Periksa dukungan WebGL pada browser atau koneksi ke CDN Three.js.</p>
+          <button type="button" class="small-btn primary" id="btn-error-open-2d">Buka pola potong 2D</button>
+        </div>
+      </div>
+
+      <div id="labels-layer" aria-hidden="true"></div>
+
+      <section class="hud-telemetry" id="hud-telemetry" aria-label="Ringkasan ukuran dan status tempat sampah">
+        <div class="hud-header">
+          <h2 class="hud-title">Ringkasan ukuran</h2>
+          <span class="hud-unit">cm / L</span>
+        </div>
+        <div class="hud-grid">
+          <div class="hud-item">
+            <span class="hud-lbl">Dimensi luar</span>
+            <span class="hud-val" id="hud-dims">20 × 20 × 30 cm</span>
+          </div>
+          <div class="hud-item">
+            <span class="hud-lbl">Ruang alat 1/3</span>
+            <span class="hud-val" id="hud-bay">20 × 6.7 × 5 cm</span>
+          </div>
+          <div class="hud-item">
+            <span class="hud-lbl">Tutup ayun 2/3</span>
+            <span class="hud-val" id="hud-flap">20 × 13.1 cm</span>
+          </div>
+          <div class="hud-item">
+            <span class="hud-lbl">Volume bersih</span>
+            <span class="hud-val" id="hud-vol">11.29 L</span>
+          </div>
+        </div>
+        <div class="hud-status-row">
+          <div class="status-pill" id="hud-status-a">
+            <span class="dot green" id="hud-dot-a" aria-hidden="true"></span>
+            <span id="hud-text-a">Bin A: 25% · d=23.3 cm · Aman</span>
+          </div>
+          <div class="status-pill hidden" id="hud-status-b">
+            <span class="dot red" id="hud-dot-b" aria-hidden="true"></span>
+            <span id="hud-text-b">Bin B: 85% · d=7.1 cm · Penuh</span>
+          </div>
+        </div>
+      </section>
+
+      <div class="cam-presets" role="group" aria-label="Sudut kamera dan kontrol animasi">
+        <button type="button" class="cam-btn" data-cam="iso"><kbd>1</kbd><span>Isometrik</span></button>
+        <button type="button" class="cam-btn" data-cam="front"><kbd>2</kbd><span>Depan</span></button>
+        <button type="button" class="cam-btn" data-cam="side"><kbd>3</kbd><span>Samping</span></button>
+        <button type="button" class="cam-btn" data-cam="top"><kbd>4</kbd><span>Atas</span></button>
+        <button type="button" class="cam-btn" data-cam="back"><kbd>5</kbd><span>Belakang</span></button>
+        <span class="cam-sep" aria-hidden="true"></span>
+        <button type="button" class="cam-btn" id="btn-pause-anim" aria-pressed="false">
+          <span id="pause-anim-label">Jeda animasi</span>
+        </button>
+      </div>
+    </main>
+
+    <div class="drawer-backdrop hidden" id="drawer-backdrop" aria-hidden="true"></div>
+
+    <aside class="sidebar" id="control-sidebar" aria-label="Panel kontrol simulasi">
+      <div class="drawer-header">
+        <span class="drawer-title">Kontrol simulasi</span>
+        <button type="button" class="small-btn" id="btn-drawer-close">Tutup</button>
+      </div>
+
+      <section class="panel-section">
+        <div class="section-header">
+          <h2>Mode bongkar</h2>
+          <span class="val-pill" id="val-explode">0%</span>
+        </div>
+        <label class="sr-only" for="slider-explode">Persentase bongkar model</label>
+        <input type="range" id="slider-explode" min="0" max="100" value="0" />
+        <div class="btn-row">
+          <button type="button" class="small-btn" id="btn-assemble">Rakit (0%)</button>
+          <button type="button" class="small-btn" id="btn-half-explode">50%</button>
+          <button type="button" class="small-btn primary" id="btn-full-explode">Bongkar (100%)</button>
+        </div>
+        <p class="hint">Pisahkan panel karton maket dan komponen di dalam ruang tutup 1/3.</p>
+      </section>
+
+      <section class="panel-section">
+        <div class="section-header">
+          <h2>Simulasi sensor & servo</h2>
+        </div>
+
+        <div class="control-group">
+          <div class="label-row">
+            <label for="slider-fill-a">Isi sampah Bin A</label>
+            <span class="val-pill" id="val-fill-a">25%</span>
+          </div>
+          <input type="range" id="slider-fill-a" min="0" max="100" value="25" />
+          <div class="zone-legend">
+            <span class="z-g">&lt;50% Aman</span>
+            <span class="z-y">50–79% Waspada</span>
+            <span class="z-r">&ge;80% Penuh</span>
+          </div>
+        </div>
+
+        <div class="control-group hidden" id="group-fill-b">
+          <div class="label-row">
+            <label for="slider-fill-b">Isi sampah Bin B</label>
+            <span class="val-pill" id="val-fill-b">85%</span>
+          </div>
+          <input type="range" id="slider-fill-b" min="0" max="100" value="85" />
+        </div>
+
+        <div class="control-group">
+          <div class="label-row">
+            <label for="slider-lid">Sudut tutup servo (2/3 depan)</label>
+            <span class="val-pill" id="val-lid">0°</span>
+          </div>
+          <input type="range" id="slider-lid" min="0" max="85" value="0" />
+        </div>
+
+        <button type="button" class="action-btn" id="btn-sim-hand">
+          Uji sensor tangan (&le;15 cm)
+        </button>
+      </section>
+
+      <section class="panel-section">
+        <div class="section-header">
+          <h2>Lapisan tampilan</h2>
+        </div>
+        <div class="toggle-grid">
+          <label class="toggle-item" for="chk-dual">
+            <input type="checkbox" id="chk-dual" />
+            <span>Dua tempat sampah (A & B)</span>
+          </label>
+          <label class="toggle-item" for="chk-dims">
+            <input type="checkbox" id="chk-dims" checked />
+            <span>Garis ukur (cm)</span>
+          </label>
+          <label class="toggle-item" for="chk-beams">
+            <input type="checkbox" id="chk-beams" checked />
+            <span>Gelombang ultrasonik</span>
+          </label>
+          <label class="toggle-item" for="chk-labels">
+            <input type="checkbox" id="chk-labels" checked />
+            <span>Label komponen</span>
+          </label>
+          <label class="toggle-item" for="chk-zones">
+            <input type="checkbox" id="chk-zones" />
+            <span>Batas zona dalam</span>
+          </label>
+        </div>
+      </section>
+
+      <section class="panel-section">
+        <div class="section-header">
+          <h2>Dimensi maket (cm)</h2>
+          <button type="button" class="tiny-btn" id="btn-reset-dims">Reset</button>
+        </div>
+        <div class="dim-inputs">
+          <div class="dim-field">
+            <label for="inp-w">Lebar (W)</label>
+            <input type="number" id="inp-w" value="20" min="14" max="35" step="1" />
+          </div>
+          <div class="dim-field">
+            <label for="inp-d">Dalam (D)</label>
+            <input type="number" id="inp-d" value="20" min="14" max="35" step="1" />
+          </div>
+          <div class="dim-field">
+            <label for="inp-h">Tinggi (H)</label>
+            <input type="number" id="inp-h" value="30" min="20" max="50" step="1" />
+          </div>
+          <div class="dim-field">
+            <label for="inp-t">Tebal (mm)</label>
+            <input type="number" id="inp-t" value="3" min="1.5" max="6" step="0.5" />
+          </div>
+        </div>
+        <p class="dim-error hidden" id="dim-error" role="alert"></p>
+      </section>
+    </aside>
+  </div>
+
+  <!-- Modal: Blueprint 2D Pola Potong Karton Maket -->
+  <div class="modal-overlay hidden" id="modal-2d" role="dialog" aria-modal="true" aria-labelledby="modal-2d-title">
+    <div class="modal-box">
+      <div class="modal-header">
+        <div>
+          <h2 id="modal-2d-title">Pola potong karton maket 2D</h2>
+          <p id="modal-2d-subtitle">Dimensi 20 × 20 × 30 cm · Tebal karton 3.0 mm · Ruang alat 1/3 belakang</p>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="small-btn primary" id="btn-print-2d">Cetak PDF</button>
+          <button type="button" class="small-btn" id="btn-close-2d">Tutup <kbd>Esc</kbd></button>
+        </div>
+      </div>
+      <div class="modal-body">
+        <div class="blueprint-canvas-wrap" id="blueprint-svg-container"></div>
+        <div class="cutting-list-wrap">
+          <h3>Daftar potong per satu tempat sampah</h3>
+          <div class="table-scroll">
+            <table class="cut-table" id="cut-table">
+              <thead>
+                <tr>
+                  <th>Kode</th>
+                  <th>Nama bagian</th>
+                  <th>Ukuran (cm)</th>
+                  <th>Jml</th>
+                  <th>Lubang dan catatan perakitan</th>
+                </tr>
+              </thead>
+              <tbody id="cut-table-body"></tbody>
+            </table>
+          </div>
+          <div class="cut-summary" id="cut-summary"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
